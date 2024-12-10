@@ -21,6 +21,6 @@ int parse_header(char *header, Labyrinth *lab);
 int allocate_map(Labyrinth *lab);
 int parse_map_lines(char *cursor, Labyrinth *lab);
 void free_labyrinth(Labyrinth *lab);
-void print_map(const Labyrinth *lab);
+void print_map(Labyrinth *lab);
 
 #endif

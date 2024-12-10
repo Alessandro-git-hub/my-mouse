@@ -2,7 +2,7 @@ CFLAGS = -Wall -Werror -Wextra
 DEBUG_CFLAGS = -g3 -fsanitize=address
 TARGET = my_mouse
 
-SRC = my_mouse.c input.c
+SRC = my_mouse.c input.c walk_trough_labyrinth_functions.c
 
 all: $(TARGET)
 

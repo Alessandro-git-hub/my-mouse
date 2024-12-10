@@ -3,6 +3,8 @@
 #include <stdlib.h> 
 #include <stdio.h> 
 #include "input.h"
+#include "walk_trough_labyrinth_functions.h"
+
 
 int main(int argc, char *argv[]) {
     if (argc != 2) {
@@ -15,13 +17,33 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    printf("Rows: %d, Cols: %d\n", lab.rows, lab.cols);
-    printf("Full: %c, Empty: %c, Path: %c, Entry: %c, Exit: %c\n",
-           lab.full, lab.empty, lab.path, lab.entry, lab.exit);
+    position start = {-1, -1};
+    position end = {-1, -1};
 
-    printf("Labyrinth Map:\n");
-    for (int i = 0; i < lab.rows; i++) {
-        printf("%s\n", lab.map[i]);
+    for (int row = 0; row < lab.rows; row++) {
+        for (int col = 0; col < lab.cols; col++) {
+            if (lab.map[row][col] == lab.entry) {
+                start.x = row;
+                start.y = col;
+            }
+            if (lab.map[row][col] == lab.exit) {
+                end.x = row;
+                end.y = col;
+            }
+        }
+    }
+
+    if (start.x == -1 || end.x == -1) {
+        fprintf(stderr, "MAP ERROR");
+        free_labyrinth(&lab);
+        return 1;
+    }
+
+    int result = find_shortest_path(&lab, start, end);
+    if (result) {
+        printf("%d STEPS\n", result);
+    } else {
+        printf("No path found.\n");
     }
 
     free_labyrinth(&lab);

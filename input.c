@@ -47,13 +47,13 @@ int parse_header(char *header, Labyrinth *lab) {
         fprintf(stderr, "MAP ERROR: Invalid dimensions\n");
         return 0;
     }
-    printf("Parsed dimensions: rows=%d, cols=%d\n", lab->rows, lab->cols);
+    //printf("Parsed dimensions: rows=%d, cols=%d\n", lab->rows, lab->cols);
 
     char *cursor = x_pos + 1;
     while (*cursor && (*cursor == ' ' || (*cursor >= '0' && *cursor <= '9'))) cursor++;
 
     // Debug
-    printf("Remaining header after dimensions: '%s'\n", cursor);
+    //printf("Remaining header after dimensions: '%s'\n", cursor);
 
     if (strlen(cursor) < 5) {
         fprintf(stderr, "MAP ERROR: Invalid character section\n");
@@ -66,8 +66,8 @@ int parse_header(char *header, Labyrinth *lab) {
     lab->entry = cursor[3];
     lab->exit = cursor[4];
 
-    printf("Parsed characters: full=%c, empty=%c, path=%c, entry=%c, exit=%c\n",
-           lab->full, lab->empty, lab->path, lab->entry, lab->exit);
+    //printf("Parsed characters: full=%c, empty=%c, path=%c, entry=%c, exit=%c\n",
+          // lab->full, lab->empty, lab->path, lab->entry, lab->exit);
 
     return 1;
 }
@@ -85,33 +85,30 @@ int parse_map_lines(char *cursor, Labyrinth *lab) {
     for (int i = 0; i < lab->rows; i++) {
         char *line_start = cursor;
         cursor = strchr(cursor, '\n');
-        if (!cursor || (cursor - line_start) != lab->cols) {
-            fprintf(stderr, "MAP ERROR: Invalid map line length\n");
-
-            for (int j = 0; j < i; j++) {
-                free(lab->map[j]);
-            }
-
-            free(lab->map);
-            lab->map = NULL;
-
+        if (!cursor) {
+            fprintf(stderr, "MAP ERROR: Missing newline after line %d\n", i + 1);
             return 0;
+        }
+
+        if ((cursor - line_start) != lab->cols) {
+            fprintf(stderr, "MAP ERROR: Line %d does not match expected column size (Expected %d, got %ld)\n",
+                    i + 1, lab->cols, cursor - line_start);
+            return 0; 
         }
 
         lab->map[i] = malloc((lab->cols + 1) * sizeof(char));
         if (!lab->map[i]) {
             perror("MAP ERROR: Memory allocation failed");
-
             for (int j = 0; j < i; j++) {
                 free(lab->map[j]);
             }
-
             free(lab->map);
-            lab->map = NULL;
             return 0;
         }
+
         strncpy(lab->map[i], line_start, lab->cols);
         lab->map[i][lab->cols] = '\0';
+
         cursor++;
     }
     return 1;
