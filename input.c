@@ -8,34 +8,44 @@
 char *read_file_to_buffer(const char *filename) {
     int fd = open(filename, O_RDONLY);
     if (fd == -1) {
-        printf("Error opening file");
+        fprintf(stderr, "ERROR: Failed to open file");
         return NULL;
     }
 
-    char *buffer = malloc(BUFFER_SIZE);
+    off_t file_size = lseek(fd, 0, SEEK_END);
+    if (file_size == -1) {
+        fprintf(stderr, "ERROR: Failed to get file size");
+        close(fd);
+        return NULL;
+    }
+    lseek(fd, 0, SEEK_SET);
+
+    char *buffer = malloc(file_size + 1);
     if (!buffer) {
-        printf("Memory allocation failed");
+        fprintf(stderr, "ERROR: Failled to allocate memory");
         close(fd);
         return NULL;
     }
 
-    ssize_t bytes_read = read(fd, buffer, BUFFER_SIZE - 1);
+    ssize_t bytes_read = read(fd, buffer, file_size);
     if (bytes_read == -1) {
-        printf("Error reading file");
+        fprintf(stderr, "ERROR: Failed to read file");
         free(buffer);
         close(fd);
         return NULL;
     }
 
     buffer[bytes_read] = '\0';
+
     close(fd);
     return buffer;
 }
 
+
 int parse_header(char *header, Labyrinth *lab) {
     char *x_pos = strchr(header, 'x');
     if (!x_pos) {
-        fprintf(stderr, "MAP ERROR: Missing 'x' in dimensions\n");
+        fprintf(stderr, "MAP ERROR");
         return 0;
     }
 
@@ -44,19 +54,15 @@ int parse_header(char *header, Labyrinth *lab) {
     lab->cols = atoi(x_pos + 1);
 
     if (lab->rows <= 0 || lab->cols <= 0 || lab->rows > MAX_SIZE || lab->cols > MAX_SIZE) {
-        fprintf(stderr, "MAP ERROR: Invalid dimensions\n");
+        fprintf(stderr, "MAP ERROR");
         return 0;
     }
-    //printf("Parsed dimensions: rows=%d, cols=%d\n", lab->rows, lab->cols);
 
     char *cursor = x_pos + 1;
     while (*cursor && (*cursor == ' ' || (*cursor >= '0' && *cursor <= '9'))) cursor++;
 
-    // Debug
-    //printf("Remaining header after dimensions: '%s'\n", cursor);
-
     if (strlen(cursor) < 5) {
-        fprintf(stderr, "MAP ERROR: Invalid character section\n");
+        fprintf(stderr, "MAP ERROR");
         return 0;
     }
 
@@ -65,19 +71,18 @@ int parse_header(char *header, Labyrinth *lab) {
     lab->path = cursor[2];
     lab->entry = cursor[3];
     lab->exit = cursor[4];
-
-    //printf("Parsed characters: full=%c, empty=%c, path=%c, entry=%c, exit=%c\n",
-          // lab->full, lab->empty, lab->path, lab->entry, lab->exit);
-
+    
     return 1;
 }
 
 int allocate_map(Labyrinth *lab) {
     lab->map = malloc(lab->rows * sizeof(char *));
+
     if (!lab->map) {
-        printf("MAP ERROR: Memory allocation failed");
+        fprintf(stderr, "ERROR: Failled to allocate memory");
         return 0;
     }
+    
     return 1;
 }
 
@@ -85,20 +90,19 @@ int parse_map_lines(char *cursor, Labyrinth *lab) {
     for (int i = 0; i < lab->rows; i++) {
         char *line_start = cursor;
         cursor = strchr(cursor, '\n');
-        if (!cursor) {
-            fprintf(stderr, "MAP ERROR: Missing newline after line %d\n", i + 1);
+        if (!cursor && i < lab->rows - 1) {
+            fprintf(stderr, "MAP ERROR");
             return 0;
         }
 
         if ((cursor - line_start) != lab->cols) {
-            fprintf(stderr, "MAP ERROR: Line %d does not match expected column size (Expected %d, got %ld)\n",
-                    i + 1, lab->cols, cursor - line_start);
+            fprintf(stderr, "MAP ERROR");
             return 0; 
         }
 
         lab->map[i] = malloc((lab->cols + 1) * sizeof(char));
         if (!lab->map[i]) {
-            perror("MAP ERROR: Memory allocation failed");
+            fprintf(stderr, "ERROR: Memory allocation failed");
             for (int j = 0; j < i; j++) {
                 free(lab->map[j]);
             }
@@ -120,7 +124,7 @@ int validate_map(const Labyrinth *lab) {
 
     for (int row = 0; row < lab->rows; row++) {
         if ((int)strlen(lab->map[row]) != lab->cols) {
-            fprintf(stderr, "MAP ERROR: Line %d does not match expected column size\n", row + 1);
+            fprintf(stderr, "MAP ERROR");
             return 0;
         }
 
@@ -131,19 +135,19 @@ int validate_map(const Labyrinth *lab) {
             } else if (current_char == lab->exit) {
                 exit_count++;
             } else if (current_char != lab->full && current_char != lab->empty && current_char != lab->path) {
-                fprintf(stderr, "MAP ERROR: Invalid character '%c' at (%d, %d)\n", current_char, row, col);
+                fprintf(stderr, "MAP ERROR");
                 return 0;
             }
         }
     }
 
     if (entry_count != 1) {
-        fprintf(stderr, "MAP ERROR: Expected 1 entry point, found %d\n", entry_count);
+        fprintf(stderr, "MAP ERROR");
         return 0;
     }
 
     if (exit_count != 1) {
-        fprintf(stderr, "MAP ERROR: Expected 1 exit point, found %d\n", exit_count);
+        fprintf(stderr, "MAP ERROR");
         return 0;
     }
 
@@ -159,7 +163,7 @@ int parse_input(const char *filename, Labyrinth *lab) {
     char *cursor = file_content;
     char *header_end = strchr(cursor, '\n');
     if (!header_end) {
-        fprintf(stderr, "MAP ERROR: Missing header\n");
+        fprintf(stderr, "MAP ERROR");
         free(file_content);
         return 0;
     }

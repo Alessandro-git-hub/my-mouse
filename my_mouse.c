@@ -8,7 +8,7 @@
 
 int main(int argc, char *argv[]) {
     if (argc != 2) {
-        fprintf(stderr, "Usage: %s <map_file>\n", argv[0]);
+        printf("Usage: %s <map_file>\n", argv[0]);
         return 1;
     }
 
@@ -40,10 +40,9 @@ int main(int argc, char *argv[]) {
     }
 
     int result = find_shortest_path(&lab, start, end);
+    
     if (result) {
-        printf("%d STEPS\n", result);
-    } else {
-        printf("No path found.\n");
+        fprintf(stderr, "%d STEPS\n", result);
     }
 
     free_labyrinth(&lab);
